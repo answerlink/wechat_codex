@@ -3,8 +3,8 @@ import httpx
 import json
 import tomllib
 
-import app
-import configure_codex
+from src import app
+from src import configure_codex
 
 
 def test_send_accepts_worktool_success_code_200(monkeypatch):

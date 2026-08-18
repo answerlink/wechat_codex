@@ -17,7 +17,7 @@ RUN sed -i \
     && apt-get install -y --no-install-recommends openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
-COPY app.py configure_codex.py manage_robot.py dashboard.html docker-entrypoint.sh ./
+COPY src/ ./
 RUN chmod +x docker-entrypoint.sh && mkdir -p /data /workspaces
 
 EXPOSE 8000

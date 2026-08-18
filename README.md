@@ -65,8 +65,9 @@ curl http://127.0.0.1:8000/health
 `ADMIN_TOKEN` 后可以查看机器人、工作目录、会话记录，并导入提示词和 Skill。
 如果修改了 `HOST_PORT`，请将地址中的端口一起替换。
 
-项目源码以只读方式挂载在容器 `/app`。在宿主机修改或拉取新代码后，挂载内容会
-同步更新，直接重启即可生效：
+项目的 `src/` 源码目录以只读方式挂载在容器 `/app`，`.env`、Git 元数据、测试
+和本地数据不会随源码挂载进去。在宿主机修改或拉取新代码后，挂载内容会同步
+更新，直接重启即可生效：
 
 ```bash
 git pull
@@ -186,7 +187,7 @@ docker compose exec app python manage_robot.py --help
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
-python -m uvicorn app:app --host 0.0.0.0 --port 8000
+python -m uvicorn app:app --app-dir src --host 0.0.0.0 --port 8000
 ```
 
 本地运行时需要自行准备 `~/.codex/auth.json` 和 `~/.codex/config.toml`，或先
