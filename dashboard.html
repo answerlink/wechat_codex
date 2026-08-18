@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WorkTool Codex 控制台</title>
+  <style>
+    :root { color-scheme: light; --ink:#17212b; --muted:#6d7883; --line:#dfe5ea; --paper:#fff; --wash:#f4f7f9; --blue:#1769aa; --blue-soft:#e8f2fb; --green:#23845b; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--wash); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    button,input,textarea { font:inherit; }
+    button { cursor:pointer; }
+    .topbar { height:64px; display:flex; align-items:center; justify-content:space-between; padding:0 24px; background:var(--paper); border-bottom:1px solid var(--line); }
+    .brand { display:flex; align-items:center; gap:11px; font-weight:650; letter-spacing:.1px; }
+    .brand-mark { width:28px; height:28px; display:grid; place-items:center; color:#fff; background:var(--blue); border-radius:7px; font-weight:700; }
+    .top-actions { display:flex; gap:8px; align-items:center; }
+    .token { width:190px; height:34px; border:1px solid var(--line); border-radius:6px; padding:0 10px; color:var(--ink); background:#fff; }
+    .button { height:34px; border:1px solid var(--line); border-radius:6px; padding:0 12px; color:var(--ink); background:#fff; }
+    .button.primary { border-color:var(--blue); color:#fff; background:var(--blue); }
+    .button:hover { border-color:var(--blue); }
+    .shell { height:calc(100vh - 64px); display:grid; grid-template-columns:260px minmax(360px,1fr) minmax(340px, .95fr); }
+    .panel { min-width:0; background:var(--paper); border-right:1px solid var(--line); overflow:auto; }
+    .panel:last-child { border-right:0; }
+    .panel-head { height:62px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; border-bottom:1px solid var(--line); }
+    .panel-title { font-weight:650; }
+    .count { color:var(--muted); font-size:12px; }
+    .robot { width:100%; display:block; text-align:left; border:0; border-bottom:1px solid #edf0f2; padding:15px 18px; background:transparent; color:inherit; }
+    .robot:hover,.robot.active { background:var(--blue-soft); }
+    .robot-id { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:620; }
+    .robot-meta { display:flex; justify-content:space-between; margin-top:5px; color:var(--muted); font-size:12px; }
+    .workspace { margin-top:7px; color:var(--green); font:12px ui-monospace,SFMono-Regular,monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .conversation { width:100%; display:block; text-align:left; border:0; border-bottom:1px solid #edf0f2; padding:15px 18px; background:transparent; color:inherit; }
+    .conversation:hover,.conversation.active { background:#f0f6fb; }
+    .conversation-top { display:flex; justify-content:space-between; gap:12px; }
+    .conversation-name { font-weight:620; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .conversation-time { color:var(--muted); font-size:12px; white-space:nowrap; }
+    .summary { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:var(--muted); margin-top:5px; }
+    .conversation-foot { color:var(--muted); font-size:12px; margin-top:8px; }
+    .empty { padding:42px 24px; color:var(--muted); text-align:center; }
+    .detail { padding:20px; }
+    .detail h2 { margin:0; font-size:18px; }
+    .detail-sub { margin:4px 0 18px; color:var(--muted); }
+    .messages { border-top:1px solid var(--line); }
+    .message { padding:13px 0; border-bottom:1px solid #edf0f2; }
+    .message-head { display:flex; gap:9px; align-items:center; color:var(--muted); font-size:12px; }
+    .speaker { color:var(--ink); font-weight:620; }
+    .direction { padding:2px 6px; border-radius:4px; background:#eef2f5; }
+    .direction.inbound { color:#1769aa; background:var(--blue-soft); }
+    .message-body { margin-top:6px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .settings { margin-top:24px; padding-top:18px; border-top:1px solid var(--line); }
+    .settings h3 { margin:0 0 10px; font-size:14px; }
+    textarea,.skill-name { width:100%; border:1px solid var(--line); border-radius:6px; padding:10px; background:#fff; color:var(--ink); }
+    textarea { min-height:118px; resize:vertical; }
+    .field-row { display:flex; gap:8px; margin-top:8px; }
+    .skill-name { height:34px; flex:0 0 145px; }
+    .skill-content { min-height:90px; flex:1; }
+    .status { min-height:20px; margin-top:8px; color:var(--green); font-size:12px; }
+    .skill-list { border-top:1px solid var(--line); }
+    .skill-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #edf0f2; }
+    .skill-info { min-width:0; }
+    .skill-row-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:620; }
+    .skill-state { color:var(--muted); font-size:12px; }
+    .skill-state.enabled { color:var(--green); }
+    .skill-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+    .skill-actions .button { height:30px; padding:0 9px; }
+    .skill-toggle { display:flex; align-items:center; gap:4px; color:var(--muted); font-size:12px; white-space:nowrap; }
+    .skill-editor { margin-top:12px; }
+    .skill-editor .skill-name { flex-basis:180px; }
+    #cancel-skill { margin-left:6px; }
+    .skill-editor .skill-name:disabled { background:var(--wash); color:var(--muted); }
+    @media (max-width: 980px) { .shell { grid-template-columns:220px minmax(320px,1fr); } .detail-panel { display:none; } }
+    @media (max-width: 650px) { .topbar { padding:0 12px; } .token { width:130px; } .shell { display:block; height:auto; } .panel { min-height:240px; max-height:45vh; border-right:0; border-bottom:1px solid var(--line); } .detail-panel { display:block; max-height:none; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">C</span><span>WorkTool Codex</span></div>
+    <div class="top-actions"><input id="token" class="token" type="password" placeholder="ADMIN_TOKEN（可选）"><button class="button" id="refresh">↻ 刷新</button></div>
+  </header>
+  <main class="shell">
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">机器人</span><span class="count" id="robot-count">0</span></div>
+      <div id="robots"><div class="empty">正在加载…</div></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title" id="conversation-title">会话</span><span class="count" id="conversation-count">0</span></div>
+      <div id="conversations"><div class="empty">选择一个机器人</div></div>
+    </section>
+    <section class="panel detail-panel">
+      <div id="detail" class="detail"><div class="empty">选择一个会话查看消息</div></div>
+    </section>
+  </main>
+  <script>
+    const state = { data:null, robot:null, conversation:null, editingSkill:null };
+    const $ = id => document.getElementById(id);
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const token = () => localStorage.getItem('codex-admin-token') || '';
+    $('token').value = token();
+    $('token').addEventListener('change', e => localStorage.setItem('codex-admin-token', e.target.value));
+    async function api(path, options={}) {
+      const headers = Object.assign({'Content-Type':'application/json'}, options.headers || {});
+      if (token()) headers.Authorization = `Bearer ${token()}`;
+      const response = await fetch(path, {...options, headers});
+      if (!response.ok) throw new Error(`${response.status}: ${await response.text()}`);
+      return response.json();
+    }
+    function formatTime(value) { return value ? new Date(value.replace(' ', 'T')).toLocaleString() : '-'; }
+    function renderRobots() {
+      const robots = state.data?.robots || [];
+      $('robot-count').textContent = robots.length;
+      $('robots').innerHTML = robots.length ? robots.map((r, i) => `<button class="robot ${state.robot?.robot_id===r.robot_id?'active':''}" data-robot="${esc(r.robot_id)}"><div class="robot-id">${esc(r.robot_id)}</div><div class="robot-meta"><span>${r.conversation_count} 个会话</span><span>${formatTime(r.conversations[0]?.last_activity)}</span></div><div class="workspace">/${esc(r.workspace_name)}</div></button>`).join('') : '<div class="empty">还没有绑定机器人</div>';
+      document.querySelectorAll('[data-robot]').forEach(button => button.onclick = () => selectRobot(button.dataset.robot));
+    }
+    function renderConversations() {
+      const list = state.robot?.conversations || [];
+      $('conversation-title').textContent = state.robot ? state.robot.robot_id : '会话';
+      $('conversation-count').textContent = list.length;
+      $('conversations').innerHTML = list.length ? list.map(c => `<button class="conversation ${state.conversation?.key===c.key?'active':''}" data-conversation="${esc(c.key)}"><div class="conversation-top"><span class="conversation-name">${esc(c.group_name || c.key)}</span><span class="conversation-time">${formatTime(c.last_activity)}</span></div><div class="summary">${esc(c.summary)}</div><div class="conversation-foot">${c.message_count} 条消息 · ${esc(c.key)}</div></button>`).join('') : '<div class="empty">这个机器人还没有会话记录</div>';
+      document.querySelectorAll('[data-conversation]').forEach(button => button.onclick = () => selectConversation(button.dataset.conversation));
+    }
+    async function renderDetail() {
+      if (!state.robot) return;
+      state.editingSkill = null;
+      let messages = [];
+      if (state.conversation) messages = (await api(`/api/conversation?robot_id=${encodeURIComponent(state.robot.robot_id)}&conversation_key=${encodeURIComponent(state.conversation.key)}`)).messages;
+      const scope = state.conversation ? `?conversation_key=${encodeURIComponent(state.conversation.key)}` : '';
+      const scopeName = state.conversation ? '当前会话' : '机器人';
+      const prompt = await api(`/api/robots/${encodeURIComponent(state.robot.robot_id)}/prompt${scope}`);
+      const skills = await api(`/api/robots/${encodeURIComponent(state.robot.robot_id)}/skills${scope}`);
+      const skillRows = skills.skills.length ? skills.skills.map(skill => `<div class="skill-row"><div class="skill-info"><div class="skill-row-name" title="${esc(skill.name)}">${esc(skill.name)}</div><div class="skill-state ${skill.enabled?'enabled':''}">${skill.enabled?'已启用':'已禁用'}</div></div><div class="skill-actions"><label class="skill-toggle"><input type="checkbox" data-skill-toggle="${esc(skill.name)}" ${skill.enabled?'checked':''}>启用</label><button class="button" data-skill-edit="${esc(skill.name)}">编辑</button><button class="button" data-skill-delete="${esc(skill.name)}">删除</button></div></div>`).join('') : '<div class="empty">暂无 Skill</div>';
+      $('detail').innerHTML = `<h2>${esc(state.conversation?.group_name || '机器人配置')}</h2><div class="detail-sub">${esc(state.robot.robot_id)} · 工作目录 /${esc(state.robot.workspace_name)}</div>${state.conversation ? `<div class="messages">${messages.map(m => `<article class="message"><div class="message-head"><span class="speaker">${esc(m.speaker)}</span><span class="direction ${m.direction}">${m.direction==='inbound'?'收到':'发送'}</span><span>${formatTime(m.created_at)}</span></div><div class="message-body">${esc(m.content)}</div></article>`).join('')}</div>` : ''}<div class="settings"><h3>${scopeName}提示词</h3><textarea id="prompt">${esc(prompt.content)}</textarea><button class="button primary" id="save-prompt">保存提示词</button><div class="status" id="prompt-status"></div><h3>${scopeName} Skill</h3><div class="skill-list">${skillRows}</div><div class="skill-editor"><div class="field-row"><input id="skill-name" class="skill-name" placeholder="skill 名称"><textarea id="skill-content" class="skill-content" placeholder="粘贴 SKILL.md 内容"></textarea></div><button class="button primary" id="save-skill">新增 Skill</button><button class="button" id="cancel-skill" hidden>取消编辑</button><div class="status" id="skill-status"></div></div></div>`;
+      $('save-prompt').onclick = async () => { try { await api(`/api/robots/${encodeURIComponent(state.robot.robot_id)}/prompt${scope}`, {method:'PUT', body:JSON.stringify({content:$('prompt').value})}); $('prompt-status').textContent='已保存，下一次消息生效'; } catch(e) { $('prompt-status').textContent=e.message; } };
+      const skillBase = `/api/robots/${encodeURIComponent(state.robot.robot_id)}/skills`;
+      const editSkill = skill => { state.editingSkill = skill.name; $('skill-name').value = skill.name; $('skill-name').disabled = true; $('skill-content').value = skill.content; $('save-skill').textContent = '保存修改'; $('cancel-skill').hidden = false; $('skill-content').focus(); };
+      document.querySelectorAll('[data-skill-edit]').forEach(button => button.onclick = () => editSkill(skills.skills.find(skill => skill.name === button.dataset.skillEdit)));
+      document.querySelectorAll('[data-skill-toggle]').forEach(input => input.onchange = async () => { try { await api(`${skillBase}/${encodeURIComponent(input.dataset.skillToggle)}${scope}`, {method:'PATCH', body:JSON.stringify({enabled:input.checked})}); await renderDetail(); } catch(e) { input.checked = !input.checked; $('skill-status').textContent=e.message; } });
+      document.querySelectorAll('[data-skill-delete]').forEach(button => button.onclick = async () => { if (!confirm(`确定删除 Skill「${button.dataset.skillDelete}」吗？`)) return; try { await api(`${skillBase}/${encodeURIComponent(button.dataset.skillDelete)}${scope}`, {method:'DELETE'}); if (state.editingSkill === button.dataset.skillDelete) state.editingSkill = null; await renderDetail(); } catch(e) { $('skill-status').textContent=e.message; } });
+      $('save-skill').onclick = async () => { const name = $('skill-name').value.trim(); const body = JSON.stringify({content:$('skill-content').value}); try { if (state.editingSkill) await api(`${skillBase}/${encodeURIComponent(state.editingSkill)}${scope}`, {method:'PUT', body}); else await api(`${skillBase}${scope}`, {method:'POST', body:JSON.stringify({name, content:$('skill-content').value})}); state.editingSkill = null; await renderDetail(); } catch(e) { $('skill-status').textContent=e.message; } };
+      $('cancel-skill').onclick = () => { state.editingSkill = null; renderDetail(); };
+    }
+    async function selectRobot(id) { state.robot = state.data.robots.find(r => r.robot_id===id); state.conversation=null; state.editingSkill=null; renderRobots(); renderConversations(); await renderDetail(); }
+    async function selectConversation(key) { state.conversation = state.robot.conversations.find(c => c.key===key); state.editingSkill=null; renderConversations(); await renderDetail(); }
+    async function refresh() { try { state.data=await api('/api/dashboard'); if (!state.robot || !state.data.robots.some(r=>r.robot_id===state.robot.robot_id)) state.robot=state.data.robots[0] || null; else state.robot=state.data.robots.find(r=>r.robot_id===state.robot.robot_id); renderRobots(); renderConversations(); await renderDetail(); } catch(e) { $('robots').innerHTML=`<div class="empty">加载失败：${esc(e.message)}</div>`; } }
+    $('refresh').onclick = refresh;
+    refresh();
+  </script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+name: wechat-codex-docker
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    env_file:
+      - .env
+    ports:
+      - "${HOST_PORT:-8000}:8000"
+    volumes:
+      - .:/app
+      - codex_data:/data
+      - codex_workspaces:/workspaces
+      - codex_state:/root/.codex
+      - /root/.ssh:/root/.ssh:ro
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  codex_data:
+  codex_workspaces:
+  codex_state:
