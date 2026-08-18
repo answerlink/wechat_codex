@@ -14,23 +14,11 @@
 - 非流式回复，回调接口立即响应，任务在后台执行
 - 支持 OpenAI-compatible Responses API
 
-## 安全边界
+## 部署边界
 
-一个部署实例代表一个信任域。多个 WorkTool 机器人可以共用同一实例，但它们
-共享同一个宿主机、同一个 Docker 容器运行环境、同一个网络出口和同一套系统资源。
-机器人 ID 只用于应用层的数据和会话区分，不提供操作系统级隔离。
-
-默认 Docker 部署还会挂载：
-
-- `/root/.ssh`：只读，用于让 Codex 使用宿主机 SSH 密钥连接远程服务器
-- `/app`：项目源码目录，可写挂载，支持修改代码后重启生效
-- `/root/.codex`：Docker named volume，保存 Codex thread 和运行状态
-
-因此，同一实例内的机器人和群聊不应被视为互不信任的租户。获得 Codex 执行
-能力的消息可以访问该实例允许访问的主机文件、网络、SSH 目标和共享工作目录。
-这对“一个用户/一个公司独立部署一套服务”的场景是可控边界，但不适合把多个
-互不信任的客户放进同一实例。需要客户级隔离时，应为每个客户单独部署 VM、
-Docker Compose 项目、API 凭据和 SSH 密钥。
+本项目按单个用户或单个公司独立部署设计。一个实例可以运行多个机器人，它们的
+会话和工作目录按机器人 ID 区分，但仍共享同一宿主机、Docker 环境、网络出口和
+Compose 挂载的 `/root/.ssh`。需要在互不信任的客户之间隔离时，请分别部署实例。
 
 ## Docker 快速部署
 
@@ -114,9 +102,8 @@ ${PUBLIC_BASE_URL}/worktool/callback/YOUR_ROBOT_ID
 ```
 
 多个机器人可以共用一个服务。出站发送、Codex thread、会话锁和 SQLite
-记录都包含机器人 ID，应用层不会混用会话上下文；但它们仍共享本节“安全边界”
-中列出的宿主机、容器、网络和 SSH 资源。服务不做消息去重，每次 WorkTool
-回调都会完整处理一次。
+记录都包含机器人 ID，应用层不会混用会话上下文；宿主机和 SSH 等系统资源仍由
+同一实例共享。服务不做消息去重，每次 WorkTool 回调都会完整处理一次。
 
 ## 配置
 
@@ -211,18 +198,12 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-## 上线检查
+## 安全提示
 
-- 每个用户或公司使用独立 VM/主机和独立 Compose 项目，不把互不信任的客户混在一起
-- 修改 `.env.example` 中的 `ADMIN_TOKEN` 占位值，并将 `.env` 设为 `600`
-- 通过 HTTPS 反向代理暴露管理页面和 WorkTool 回调，限制来源 IP 或网络范围
-- 只挂载确实需要的 SSH 密钥；不需要远程 SSH 时删除 `/root/.ssh` 挂载
-- 不要挂载 Docker socket，不要把宿主机敏感目录随意加入 `/app` 或其他 volume
-- 备份 `codex_data`、`codex_workspaces` 和 `codex_state`
-- 了解 `CODEX_SANDBOX=full-access` 会允许 Codex 执行主机网络和 SSH 操作；如不需要，改为更严格的沙箱模式
-
-消息内容会作为任务交给 Codex。该项目的安全模型是“单组织、受信任用户、自主管理
-宿主机”，不是面向陌生用户的公共 SaaS 隔离模型。
+- 部署前更换 `ADMIN_TOKEN`，保护好 `.env`，公网入口建议使用 HTTPS
+- 多个机器人会共享挂载的 `/root/.ssh`；不需要 SSH 时可删除该挂载
+- `CODEX_SANDBOX=full-access` 允许 Codex 执行网络和 SSH 操作
+- 不要将互不信任的用户或公司部署在同一个实例中
 
 ## License
 
