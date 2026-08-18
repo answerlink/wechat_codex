@@ -65,7 +65,8 @@ curl http://127.0.0.1:8000/health
 `ADMIN_TOKEN` 后可以查看机器人、工作目录、会话记录，并导入提示词和 Skill。
 如果修改了 `HOST_PORT`，请将地址中的端口一起替换。
 
-项目源码挂载在容器 `/app`，修改或拉取新代码后直接重启：
+项目源码以只读方式挂载在容器 `/app`。在宿主机修改或拉取新代码后，挂载内容会
+同步更新，直接重启即可生效：
 
 ```bash
 git pull
@@ -167,8 +168,8 @@ Compose 使用以下 named volumes：
 
 | Volume | 内容 |
 | --- | --- |
-| `codex_data` | SQLite 数据库（由 `CODEX_SESSION_DB` 指定时使用） |
-| `codex_workspaces` | 机器人工作目录和 Skill（由 `CODEX_WORKSPACE_ROOT` 指定时使用） |
+| `codex_data` | SQLite 数据库 |
+| `codex_workspaces` | 机器人工作目录和 Skill |
 | `codex_state` | Codex thread、rollout 和内部运行状态 |
 
 删除容器不会删除这些数据；`docker compose down -v` 或删除 volume 会永久清除

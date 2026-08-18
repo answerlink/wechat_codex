@@ -11,7 +11,7 @@ services:
     ports:
       - "${HOST_PORT:-8000}:8000"
     volumes:
-      - .:/app
+      - .:/app:ro
       - codex_data:/data
       - codex_workspaces:/workspaces
       - codex_state:/root/.codex
